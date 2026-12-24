@@ -1,0 +1,28 @@
+# LLM 网关控制面:new-api 独立编排
+# 部署: cp .env.example .env 并按需修改 → docker compose up -d
+#
+# 网络设计:join 既有 devpilot_default 外部网络而不是新建网络——
+# magpie 等上游都在该网络内,服务名直连;消费方(同机容器/局域网主力机)
+# 通过发布的 3000 端口或网络内服务名访问。
+name: llm-gateway
+
+services:
+  new-api:
+    image: calciumion/new-api:latest
+    container_name: llm-gateway
+    restart: unless-stopped
+    ports:
+      # 0.0.0.0 是有意为之:局域网主力机与同机容器零配置直连,
+      # 也为 frpc 映射公网域名留路。安全边界由 new-api 的 key 鉴权承担,
+      # 不再依赖网络位置——这正是与裸 magpie 回环模型的本质区别。
+      - "0.0.0.0:3000:3000"
+    volumes:
+      # sqlite/渠道配置/用量记录全部落宿主,容器重建不丢
+      - /opt/llm-gateway/data:/data
+    env_file: .env
+    networks:
+      - devpilot_default
+
+networks:
+  devpilot_default:
+    external: true
