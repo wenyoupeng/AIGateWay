@@ -1,0 +1,7 @@
+# 密钥与本地数据严禁入库
+.env
+*.env
+!.env.example
+data/
+*.db
+*.sqlite*
